@@ -2,10 +2,23 @@
 //!
 //! Enumerates cluster nodes over JSON-RPC (`getClusterNodes`), probes each
 //! node's `/snapshot.tar.bz2` and `/incremental-snapshot.tar.bz2` redirects,
-//! filters and ranks candidates by slot age, latency, and version, counts
-//! peers that serve the same snapshot, and downloads full and incremental
-//! archives. Returns one `Report` per run and prints nothing.
-//! Module map: `ARCHITECTURE.md`.
+//! filters candidates by slot, ranks them by the slots behind the tip they
+//! will have when a download ends, counts peers that serve the same
+//! snapshot, and downloads full and incremental archives. Returns one
+//! [`Report`] per run and prints nothing.
+//!
+//! ```no_run
+//! use solana_snapshot_finder_core::{Cluster, Config, Finder};
+//!
+//! # async fn example() -> Result<(), solana_snapshot_finder_core::Error> {
+//! let config = Config::new("/mnt/ledger")
+//!     .cluster(Cluster::Testnet)
+//!     .dry_run(true);
+//! let report = Finder::new(config).run(&()).await?;
+//! println!("{:?}", report.outcome());
+//! # Ok(())
+//! # }
+//! ```
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]

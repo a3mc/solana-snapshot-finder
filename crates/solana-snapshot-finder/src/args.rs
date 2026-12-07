@@ -90,7 +90,7 @@ pub struct Args {
     /// Probe only nodes with this shred version [default: the --rpc node's].
     #[arg(long, env = "SNAPSHOT_FINDER_EXPECTED_SHRED_VERSION")]
     expected_shred_version: Option<u16>,
-    /// Skip a peer by IP[:PORT] or identity pubkey.
+    /// Skip a peer by IP, IP:PORT, or identity pubkey.
     #[arg(long, env = "SNAPSHOT_FINDER_EXCLUDE_PEER", value_delimiter = ',')]
     exclude_peer: Vec<PeerExclusion>,
     /// Skip an archive by SLOT or HASH.
