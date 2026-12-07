@@ -1,0 +1,66 @@
+name: release
+
+# On a push to main, publishes the x86_64 Linux binary as release
+# `v<version>` of crates/solana-snapshot-finder/Cargo.toml when that release
+# does not exist yet: after a version bump. Any other push builds nothing.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  # Keep in sync with rust-toolchain.toml.
+  RUST_TOOLCHAIN: "1.100.1"
+
+jobs:
+  linux-x86_64:
+    # Ubuntu 22.04: the binary links glibc 2.35 and runs on that or newer.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: version without a release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -n 's/^version *= *"\(.*\)"/\1/p' crates/solana-snapshot-finder/Cargo.toml)"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is released; nothing to do"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: dtolnay/rust-toolchain@master
+        if: steps.version.outputs.new == 'true'
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: test
+        if: steps.version.outputs.new == 'true'
+        run: cargo test --workspace --locked
+      - name: build
+        if: steps.version.outputs.new == 'true'
+        run: cargo build --release --locked -p solana-snapshot-finder
+      - name: package
+        if: steps.version.outputs.new == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          name="solana-snapshot-finder-$TAG-x86_64-linux-gnu"
+          mkdir -p "dist/$name"
+          cp target/release/solana-snapshot-finder README.md LICENSE-MIT LICENSE-APACHE "dist/$name/"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+          (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+      - name: release
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes "" dist/*.tar.gz dist/*.sha256

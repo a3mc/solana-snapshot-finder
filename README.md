@@ -10,6 +10,10 @@ Locates and downloads the most recent full and incremental snapshot archives ser
 4. Filters candidates by slot, measures throughput of up to `--speed-test-peers` candidates sequentially, and selects the one with the lowest projected lag behind the tip at download completion.
 5. Downloads the full archive, unless the same one is present locally. Then downloads the current incremental archive on that full archive's slot and above the local incremental archive, from the selected peer, else from another candidate serving the same full archive.
 
+## Install
+
+Release binary: x86_64 Linux, glibc 2.35 or newer (Ubuntu 22.04, Debian 12), on the GitHub releases page, with a `.sha256` file.
+
 ## Build
 
 Toolchain: `rust-toolchain.toml`.

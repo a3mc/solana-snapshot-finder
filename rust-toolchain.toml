@@ -1,5 +1,5 @@
 # Single source of truth for the toolchain. CI installs the same exact
-# version (see .github/workflows/ci.yml). Bump both together.
+# version (.github/workflows/ci.yml, release.yml). Bump all together.
 [toolchain]
 channel    = "1.100.1"
 components = ["rustfmt", "clippy"]
