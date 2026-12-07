@@ -1180,7 +1180,7 @@ dependencies = [
 
 [[package]]
 name = "solana-snapshot-finder"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "console",
@@ -1193,7 +1193,7 @@ dependencies = [
 
 [[package]]
 name = "solana-snapshot-finder-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "reqwest",
  "serde",
