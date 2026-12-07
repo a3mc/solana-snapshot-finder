@@ -1,4 +1,6 @@
-# solana-snapshot-finder
+<p align="center">
+  <img src="https://raw.githubusercontent.com/a3mc/solana-snapshot-finder/main/assets/repo_header.png" alt="spike-sh">
+</p>
 
 Locates and downloads the most recent full and incremental snapshot archives served by any node in cluster gossip. Intended for validator recovery when no known snapshot source is available.
 
