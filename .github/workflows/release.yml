@@ -63,4 +63,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
-        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes "" dist/*.tar.gz dist/*.sha256
+        # Explicit notes: with empty notes GitHub shows the commit message.
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" \
+            --notes "x86_64 Linux binary, glibc 2.35 or newer. Verify with: sha256sum -c <file>.sha256" \
+            dist/*.tar.gz dist/*.sha256
