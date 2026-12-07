@@ -28,6 +28,15 @@ impl ArchiveFormat {
         }
     }
 
+    /// First 4 bytes of an archive in this format: the zstd and LZ4 frame
+    /// magic numbers (RFC 8878 section 3.1.1; LZ4 frame format, section 2).
+    pub const fn magic(self) -> [u8; 4] {
+        match self {
+            Self::TarZstd => [0x28, 0xB5, 0x2F, 0xFD],
+            Self::TarLz4 => [0x04, 0x22, 0x4D, 0x18],
+        }
+    }
+
     /// Splits `name` into the part before `.<extension>` and the format.
     pub(crate) fn split_extension(name: &str) -> Option<(&str, Self)> {
         Self::ALL.into_iter().find_map(|format| {

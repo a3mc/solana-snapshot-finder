@@ -12,6 +12,7 @@ use reqwest::StatusCode;
 use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 
+use crate::snapshot::ArchiveFormat;
 use crate::source::PeerError;
 
 /// Upper and lower bound of the download rate.
@@ -34,6 +35,10 @@ pub async fn download(
     bounds: RateBounds,
     on_bytes: &(dyn Fn(u64, u64) + Sync),
 ) -> Result<PathBuf, PeerError> {
+    let magic = ArchiveFormat::split_extension(file_name)
+        .ok_or(PeerError::NotAnArchive)?
+        .1
+        .magic();
     let mut response = http
         .get(format!("http://{addr}/{file_name}"))
         .send()
@@ -48,7 +53,14 @@ pub async fn download(
     let mut partial = Partial::create(dir.join(format!("{file_name}.partial"))).await?;
     let start = Instant::now();
     let mut received: u64 = 0;
+    let mut head = Vec::with_capacity(magic.len());
     while let Some(chunk) = response.chunk().await? {
+        if head.len() < magic.len() {
+            head.extend(chunk.iter().take(magic.len() - head.len()));
+            if !magic.starts_with(&head) {
+                return Err(PeerError::NotAnArchive);
+            }
+        }
         partial.file.write_all(&chunk).await?;
         received = received.saturating_add(chunk.len() as u64);
         on_bytes(received, expected);
@@ -64,6 +76,9 @@ pub async fn download(
     }
     if expected != received {
         return Err(PeerError::Truncated { expected, received });
+    }
+    if head.len() < magic.len() {
+        return Err(PeerError::NotAnArchive);
     }
     finish(&mut partial.file, received).await?;
     let path = dir.join(file_name);

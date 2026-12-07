@@ -62,6 +62,7 @@ fn context<'a>(
         candidates,
         local,
         filters,
+        tip: Slot::new(200),
         min_agreement: NonZeroUsize::MIN,
         full_dir: Path::new("/snapshots"),
         incremental_dir: Path::new("/snapshots"),
@@ -392,4 +393,24 @@ async fn downloaded_full_not_above_local_ends_at_once() {
     let downloaded = Path::new("/snapshots").join(&full_b);
     assert_eq!(download.full().file(), Some(downloaded.as_path()));
     assert_eq!(downloads(&peers), [("192.0.2.1:8899".to_owned(), full_b)]);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn snapshot_obtained_beyond_max_behind_is_download_failed() {
+    let full_a = full(100, &hash(1));
+    let incr = incremental(100, 180, &hash(2));
+    // Tip 200, --max-behind 50: the incremental is 20 behind, the full alone 100.
+    for (served, outcome) in [
+        (Some(incr.as_str()), Outcome::Downloaded),
+        (None, Outcome::DownloadFailed),
+    ] {
+        let peers = FakePeers::new([("192.0.2.1:8899", peer(&full_a, served, Ok(())))]);
+        let candidates = [at("a", "192.0.2.1:8899", &full_a, Some(&incr))];
+        let target = filters_at(SlotTarget::MaxBehind(50));
+        let run =
+            run_with_local(&peers, &candidates, &[0], LocalArchives::default(), &target).await;
+        assert_eq!(run.outcome, outcome, "incremental served: {served:?}");
+        let download = run.download.unwrap();
+        assert_eq!(download.full().status(), DownloadStatus::Downloaded);
+    }
 }

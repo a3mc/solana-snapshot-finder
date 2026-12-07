@@ -198,6 +198,7 @@ where
         candidates: &usable,
         local,
         filters: &settings.filters,
+        tip: state.tip,
         min_agreement: settings.min_agreement,
         full_dir: &settings.full_dir,
         incremental_dir: &settings.incremental_dir,

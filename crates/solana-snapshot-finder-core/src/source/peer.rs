@@ -83,6 +83,8 @@ pub enum PeerError {
     Truncated { expected: u64, received: u64 },
     #[error("response has no Content-Length")]
     NoContentLength,
+    #[error("body does not start with the archive format's magic number")]
+    NotAnArchive,
     #[error("transfer rate cannot finish within the serving limit")]
     TooSlow,
     #[error("snapshot file I/O")]

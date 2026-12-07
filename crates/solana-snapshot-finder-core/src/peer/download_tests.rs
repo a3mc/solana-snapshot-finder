@@ -30,6 +30,13 @@ fn files(dir: &Path) -> Vec<String> {
     names
 }
 
+/// `len` bytes starting with the zstd magic number of `NAME`.
+fn archive(len: usize) -> Vec<u8> {
+    let mut body = ArchiveFormat::TarZstd.magic().to_vec();
+    body.resize(len, 3);
+    body
+}
+
 async fn get(addr: SocketAddr, dir: &Path, bounds: RateBounds) -> Result<PathBuf, PeerError> {
     download(&reqwest::Client::new(), addr, NAME, dir, bounds, &|_, _| {}).await
 }
@@ -37,7 +44,7 @@ async fn get(addr: SocketAddr, dir: &Path, bounds: RateBounds) -> Result<PathBuf
 #[tokio::test(flavor = "current_thread")]
 async fn writes_archive_and_reports_progress() {
     let dir = temp_dir("complete");
-    let body = vec![3u8; 300_000];
+    let body = archive(300_000);
     let (addr, _) = test_server::start(vec![Route::new(PATH, "200 OK", body.clone())]);
     let last = AtomicU64::new(0);
     let path = download(
@@ -62,10 +69,14 @@ async fn writes_archive_and_reports_progress() {
 async fn truncated_body_leaves_no_file() {
     let dir = temp_dir("truncated");
     let (addr, _) = test_server::start(vec![
-        Route::new(PATH, "200 OK", vec![1u8; 1000]).header("Content-Length", "5000"),
+        Route::new(PATH, "200 OK", archive(1000)).header("Content-Length", "5000"),
     ]);
-    let result = get(addr, &dir, BOUNDS).await;
-    assert!(result.is_err());
+    let err = get(addr, &dir, BOUNDS).await.unwrap_err();
+    // hyper reports the early close as a body error, before the length check.
+    assert!(
+        matches!(err, PeerError::Truncated { .. } | PeerError::Transport(_)),
+        "{err:?}"
+    );
     assert!(std::fs::read_dir(&dir).unwrap().next().is_none());
 }
 
@@ -73,7 +84,7 @@ async fn truncated_body_leaves_no_file() {
 async fn missing_content_length_leaves_no_file() {
     let dir = temp_dir("no-length");
     let (addr, _) = test_server::start(vec![
-        Route::new(PATH, "200 OK", vec![1u8; 1000]).without_content_length(),
+        Route::new(PATH, "200 OK", archive(1000)).without_content_length(),
     ]);
     let err = get(addr, &dir, BOUNDS).await.unwrap_err();
     assert!(matches!(err, PeerError::NoContentLength));
@@ -85,7 +96,7 @@ async fn trickle_below_the_floor_leaves_no_file() {
     let dir = temp_dir("trickle");
     // 100 bytes at 50 B/s of a declared 1 GB: about 2e7 s to finish.
     let (addr, _) = test_server::start(vec![
-        Route::new(PATH, "200 OK", vec![1u8; 100])
+        Route::new(PATH, "200 OK", archive(100))
             .header("Content-Length", "1000000000")
             .paced(1, Duration::from_millis(20)),
     ]);
@@ -106,7 +117,7 @@ async fn trickle_below_the_floor_leaves_no_file() {
 async fn pause_after_a_fast_start_completes() {
     let dir = temp_dir("pause");
     let (addr, _) = test_server::start(vec![
-        Route::new(PATH, "200 OK", vec![1u8; 3_000_000])
+        Route::new(PATH, "200 OK", archive(3_000_000))
             .paced(10_000, Duration::from_millis(2))
             .paused_at(1_000_000, Duration::from_secs(1)),
     ]);
@@ -117,6 +128,18 @@ async fn pause_after_a_fast_start_completes() {
     };
     let result = get(addr, &dir, bounds).await;
     assert!(result.is_ok(), "{result:?}");
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn body_without_the_magic_number_leaves_no_file() {
+    let html = b"<html>snapshot unavailable</html>".to_vec();
+    for (test, body) in [("empty", Vec::new()), ("html", html), ("short", archive(3))] {
+        let dir = temp_dir(test);
+        let (addr, _) = test_server::start(vec![Route::new(PATH, "200 OK", body)]);
+        let err = get(addr, &dir, BOUNDS).await.unwrap_err();
+        assert!(matches!(err, PeerError::NotAnArchive), "{test}: {err:?}");
+        assert!(std::fs::read_dir(&dir).unwrap().next().is_none(), "{test}");
+    }
 }
 
 #[tokio::test(flavor = "current_thread")]

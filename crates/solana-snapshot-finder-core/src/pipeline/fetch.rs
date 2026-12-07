@@ -1,7 +1,7 @@
 //! Fetch: agreement check and downloads in score order (`docs/CLI.md`,
 //! Download order). A failed full download, or a snapshot obtained not
 //! above the local snapshot with the local full kept, moves to the next
-//! scored peer.
+//! scored peer. A snapshot obtained outside the slot target ends the run.
 
 use std::num::NonZeroUsize;
 use std::path::Path;
@@ -14,7 +14,7 @@ use crate::progress::{Event, Phase, Progress};
 use crate::report::{
     Agreement, ArchiveDownload, Decision, DownloadStatus, DownloadSummary, Outcome, TestResult,
 };
-use crate::selection::{ArchiveKind, Candidate, Filters, peers_serving};
+use crate::selection::{ArchiveKind, Candidate, Filters, SlotTarget, peers_serving};
 use crate::snapshot::{IncrementalSnapshotArchive, Slot};
 use crate::source::{PeerClient, PeerError};
 
@@ -25,6 +25,8 @@ pub struct FetchContext<'a> {
     pub candidates: &'a [Candidate],
     pub local: &'a LocalArchives,
     pub filters: &'a Filters,
+    /// Tip the candidates were filtered against.
+    pub tip: Slot,
     /// `--min-agreement`.
     pub min_agreement: NonZeroUsize,
     /// `--snapshot-dir`.
@@ -46,8 +48,9 @@ pub struct Fetched {
 
 /// Tries the scored candidates at `order` (indices, best first). Ends after
 /// the first snapshot obtained above the local snapshot, at the first local
-/// I/O error (the next peer would write to the same disk), at a `--slot`
-/// miss, and at a snapshot not above the local one after a full download.
+/// I/O error (the next peer would write to the same disk), at a snapshot
+/// outside the slot target, and at a snapshot not above the local one after
+/// a full download.
 pub async fn fetch<P>(
     client: &P,
     context: FetchContext<'_>,
@@ -97,7 +100,7 @@ where
         let disk_error = incremental.is_err();
         let incremental = incremental
             .unwrap_or_else(|_| ArchiveDownload::without_transfer(DownloadStatus::Failed));
-        let missed = misses_slot_target(context.filters, candidate, &incremental);
+        let missed = misses_slot_target(context, candidate, &incremental);
         let below_local = !disk_error && not_above_local(context, candidate, &incremental);
         if below_local {
             tracing::warn!(full = %candidate.full(), "snapshot obtained not above the local snapshot");
@@ -113,7 +116,7 @@ where
         let outcome = if disk_error || missed || below_local {
             decision.set_result(rank, TestResult::DownloadFailed);
             if missed {
-                tracing::warn!(full = %candidate.full(), "incremental archive at --slot not obtained");
+                tracing::warn!(full = %candidate.full(), tip = %context.tip, "snapshot obtained outside --slot or --max-behind");
             }
             Outcome::DownloadFailed
         } else {
@@ -145,20 +148,24 @@ where
     }
 }
 
-/// `--slot` is an incremental slot and the incremental Agave loads with
-/// the full archive (`incremental.file`) is not at it.
+/// The snapshot Agave loads from what was obtained misses the slot target:
+/// `--slot` is an incremental slot and the incremental (`incremental.file`)
+/// is not at it; or, without `--slot`, the incremental obtained, else the
+/// full archive, is further than `--max-behind` from the selection tip.
 fn misses_slot_target(
-    filters: &Filters,
+    context: FetchContext<'_>,
     candidate: &Candidate,
     incremental: &ArchiveDownload,
 ) -> bool {
-    let Some(target) = filters
-        .exact_slot()
-        .filter(|&slot| slot != candidate.full().slot())
-    else {
-        return false;
-    };
-    incremental_slot(incremental) != Some(target)
+    let full = candidate.full().slot();
+    match context.filters.target() {
+        SlotTarget::Exact(target) if target == full => false,
+        SlotTarget::Exact(target) => incremental_slot(incremental) != Some(target),
+        target @ SlotTarget::MaxBehind(_) => {
+            let obtained = incremental_slot(incremental).unwrap_or(full);
+            target.check(context.tip, obtained).is_err()
+        }
+    }
 }
 
 /// Without `--slot`: the snapshot Agave loads from what was obtained (the

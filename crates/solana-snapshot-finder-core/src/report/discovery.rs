@@ -26,7 +26,7 @@ impl SkipCause {
             PeerError::Timeout => Self::Timeout,
             PeerError::NotFound => Self::NoSnapshot,
             PeerError::HttpStatus(_) => Self::HttpStatus,
-            PeerError::InvalidLocation(_) => Self::InvalidResponse,
+            PeerError::InvalidLocation(_) | PeerError::NotAnArchive => Self::InvalidResponse,
             PeerError::Transport(_)
             | PeerError::Truncated { .. }
             | PeerError::NoContentLength
