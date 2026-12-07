@@ -1,0 +1,23 @@
+[package]
+name = "xtask"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# xtask is a build tool, not production code.
+# It carries its own relaxed lint profile so its CLI printlns and panics
+# do not pollute production lint reports.
+[lints.clippy]
+pedantic = { level = "allow", priority = -1 }
+nursery  = { level = "allow", priority = -1 }
+cargo    = { level = "allow", priority = -1 }
+unwrap_used = "allow"
+expect_used = "allow"
+
+[dependencies]
+# Derive Deserialize for the cargo --message-format=json diagnostic model.
+serde      = { version = "1.0", default-features = false, features = ["std", "derive"] }  # audited 2026-11-28 [✓]
+# Parse cargo --message-format=json lines.
+serde_json = { version = "1.0", default-features = false, features = ["std"] }            # audited 2026-11-28 [✓]

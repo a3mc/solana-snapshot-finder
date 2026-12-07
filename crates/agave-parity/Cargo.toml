@@ -1,0 +1,18 @@
+[package]
+name        = "agave-parity"
+version     = "0.1.0"
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+description = "Tests that the core library parses and prints protocol data exactly as Agave does."
+publish     = false  # test-only; never published
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+# The library under test.
+solana-snapshot-finder-core = { version = "0.1", path = "../solana-snapshot-finder-core" }  # audited 2026-12-05 [✓]
+# Agave's hash type: the reference `SnapshotHash` is compared against.
+# Feature `decode` enables FromStr.
+solana-hash = { version = "4.7", default-features = false, features = ["decode"] }  # audited 2026-12-05 [✓]

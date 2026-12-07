@@ -1,0 +1,23 @@
+# Keep in sync with rust-toolchain.toml and [workspace.package] rust-version.
+msrv = "1.100.1"
+
+cognitive-complexity-threshold = 20
+too-many-arguments-threshold   = 6
+too-many-lines-threshold       = 100
+type-complexity-threshold      = 150
+enum-variant-size-threshold    = 200
+max-struct-bools               = 8
+
+avoid-breaking-exported-api = true
+
+# Tests are exempt from the no-unwrap / no-panic policy that applies to production code.
+allow-unwrap-in-tests           = true
+allow-expect-in-tests           = true
+allow-panic-in-tests            = true
+allow-indexing-slicing-in-tests = true
+allow-dbg-in-tests              = true
+allow-print-in-tests            = true
+
+# Duplicates in reqwest's dependencies for other targets (Android `jni`, Windows,
+# wasm). None for x86_64-unknown-linux-gnu: `cargo tree -d`.
+allowed-duplicate-crates = ["getrandom", "syn", "windows-sys"]

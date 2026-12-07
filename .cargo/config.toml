@@ -1,0 +1,4 @@
+# `cargo xtask <cmd>` builds xtask in release mode once, then reuses
+# target/release/xtask until xtask/src changes.
+[alias]
+xtask = "run --release --package xtask --"

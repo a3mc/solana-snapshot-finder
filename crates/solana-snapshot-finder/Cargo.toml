@@ -1,0 +1,33 @@
+[package]
+name        = "solana-snapshot-finder"
+version     = "0.1.0"
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+authors     = ["Matsuro Hadouken <matsuro-hadouken@protonmail.com>"]
+description = "Command-line tool that finds and downloads Solana full and incremental snapshots from cluster gossip peers."
+keywords    = ["solana", "snapshot", "validator", "agave", "cli"]
+categories  = ["command-line-utilities", "cryptography::cryptocurrencies"]
+publish     = false  # set to true when publishing is decided
+
+[lints]
+workspace = true
+
+# Dependency policy: requirements as "MAJOR.MINOR", default-features = false unless
+# a default feature is required, a purpose comment above each line. Exact
+# versions are recorded in Cargo.lock.
+[dependencies]
+# Discovery, selection, and download; `version` for crates.io, `path` for the workspace.
+solana-snapshot-finder-core = { version = "0.1", path = "../solana-snapshot-finder-core" }  # audited 2026-12-06 [✓]
+# Arguments with environment variables. `derive`, `env`; `help`, `usage`, `error-context` for help and error text.
+clap = { version = "4.6", default-features = false, features = ["std", "derive", "env", "help", "usage", "error-context"] }  # audited 2026-12-06 [✓]
+# Colors, terminal detection, text width for column alignment.
+console = { version = "0.16", default-features = false, features = ["std", "ansi-parsing", "unicode-width"] }  # audited 2026-12-06 [✓]
+# Progress bars on stderr, hidden when stderr is not a terminal.
+indicatif = { version = "0.18", default-features = false, features = ["unicode-width"] }  # audited 2026-12-06 [✓]
+# `--json` output.
+serde_json = { version = "1.0", default-features = false, features = ["std"] }  # audited 2026-12-06 [✓]
+# Runtime for `Finder::run`; `signal` for Ctrl-C.
+tokio = { version = "1.54", default-features = false, features = ["rt", "macros", "signal"] }  # audited 2026-12-06 [✓]
+# `-v` / `RUST_LOG` logs to stderr.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt", "ansi", "env-filter"] }  # audited 2026-12-06 [✓]

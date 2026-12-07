@@ -1,0 +1,35 @@
+[package]
+name        = "solana-snapshot-finder-core"
+version     = "0.1.0"
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+authors     = ["Matsuro Hadouken <matsuro-hadouken@protonmail.com>"]
+description = "Discovers, verifies, and downloads Solana full and incremental snapshots from cluster gossip peers."
+keywords    = ["solana", "snapshot", "validator", "agave", "ledger"]
+categories  = ["network-programming", "cryptography::cryptocurrencies"]
+publish     = false  # set to true when publishing is decided
+
+[lints]
+workspace = true
+
+# Dependency policy: requirements as "MAJOR.MINOR", default-features = false unless
+# a default feature is required, a purpose comment above each line. Exact
+# versions are recorded in Cargo.lock.
+[dependencies]
+# Derive Error and Display for the typed error enums of each module.
+thiserror = { version = "2.0", default-features = false }  # audited 2026-12-05 [✓]
+# HTTP client for JSON-RPC, probes, and downloads. `rustls`: public RPC endpoints are HTTPS only.
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }  # audited 2026-12-05 [✓]
+# Debug logs of skipped peers and failed transfers; no subscriber installed.
+tracing = { version = "0.1", default-features = false, features = ["std"] }  # audited 2026-12-06 [✓]
+# Derive Deserialize for JSON-RPC response types.
+serde = { version = "1.0", default-features = false, features = ["derive", "std"] }  # audited 2026-12-05 [✓]
+# JSON-RPC request and response bodies.
+serde_json = { version = "1.0", default-features = false, features = ["std"] }  # audited 2026-12-05 [✓]
+# Concurrent probes (`rt`: `JoinSet`), async file writes, download rate limiting.
+tokio = { version = "1.54", default-features = false, features = ["fs", "io-util", "rt", "time"] }  # audited 2026-12-06 [✓]
+
+[dev-dependencies]
+# Runtime for async tests.
+tokio = { version = "1.54", default-features = false, features = ["fs", "io-util", "macros", "rt", "time"] }  # audited 2026-12-05 [✓]
