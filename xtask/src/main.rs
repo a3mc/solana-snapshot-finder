@@ -39,7 +39,7 @@ fn print_help() {
         "Usage: cargo xtask <COMMAND>
 
 Commands:
-  lint-prod         Strict CI-parity clippy: --workspace --all-targets --locked -- -D warnings,
+  lint-prod         CI gate: clippy --workspace --all-targets --locked -- -D warnings,
                     then cargo doc --workspace --no-deps --locked with RUSTDOCFLAGS=-D warnings
                     (run before commit; passing here means CI will pass)
   dashboard-prod    Dashboard for production code only

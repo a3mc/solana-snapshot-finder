@@ -165,7 +165,7 @@ fn run_clippy_gate(clippy_args: &[&str]) -> Result<(), String> {
 }
 
 pub fn run_lint_production() -> Result<(), String> {
-    // Arguments equal the clippy step of .github/workflows/ci.yml; the exit status is the verdict.
+    // CI runs this command (.github/workflows/ci.yml); the exit status is the verdict.
     println!("--- Clippy: workspace, all targets, locked, -D warnings (CI parity) ---\n");
 
     run_clippy_gate(&[

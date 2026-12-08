@@ -22,8 +22,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: fmt
         run: cargo fmt --all -- --check
-      - name: clippy (strict gate, identical to `cargo xtask lint-prod`)
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: lint (clippy and rustdoc, -D warnings)
+        run: cargo xtask lint-prod
       - name: test
         run: cargo test --workspace --locked
       - name: build
