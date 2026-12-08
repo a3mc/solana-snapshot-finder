@@ -177,7 +177,23 @@ pub fn run_lint_production() -> Result<(), String> {
         "--",
         "-D",
         "warnings",
-    ])
+    ])?;
+    run_doc_gate()
+}
+
+/// `cargo doc` with rustdoc warnings (broken intra-doc links) as errors.
+fn run_doc_gate() -> Result<(), String> {
+    println!("\n--- Rustdoc: workspace, no deps, locked, -D warnings ---\n");
+    let status = Command::new("cargo")
+        .args(["doc", "--workspace", "--no-deps", "--locked"])
+        .env("RUSTDOCFLAGS", "-D warnings")
+        .status()
+        .map_err(|e| format!("Failed to run cargo doc: {e}"))?;
+    if !status.success() {
+        return Err(format!("cargo doc exited with {status}"));
+    }
+    println!("[PASS] Documentation: zero warnings");
+    Ok(())
 }
 
 #[cfg(test)]

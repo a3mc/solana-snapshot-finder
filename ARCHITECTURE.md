@@ -122,7 +122,7 @@ Lint gate and file size report.
 | Module | Responsibility | Must not |
 |--------|----------------|----------|
 | `src/main.rs` | Subcommand dispatch and help text | contain command logic |
-| `src/lint.rs` | Clippy gate (`lint-prod`) | parse diagnostics by text prefix |
+| `src/lint.rs` | Clippy and rustdoc gate (`lint-prod`) | parse diagnostics by text prefix |
 | `src/dashboard.rs` | JSON diagnostic model, counts grouped by lint / crate / file | gate on anything |
 | `src/detail.rs` | Per-warning detail with `file:line`, optional lint filter | gate on anything |
 | `src/loc_report.rs` | File size report, soft 500 / hard 800 | follow symlinks, fail on one unreadable entry |
